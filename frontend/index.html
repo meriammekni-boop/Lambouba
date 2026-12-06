@@ -1,0 +1,2077 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PowerSense — Smart Electricity Monitoring & Anomaly Detection</title>
+    
+    <!-- Polices Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons & Chart.js -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* ==========================================================================
+           POWERSENSE - DESIGN SYSTEM (THEMES SOMBRE & CLAIR)
+           ========================================================================== */
+        :root[data-theme="dark"] {
+            --bg-dark-core: #091024;
+            --bg-dark-surface: #0e1730;
+            --bg-dark-card: #121c38;
+            --bg-dark-card-hover: #172449;
+            --border-dark: #1e2c52;
+
+            --blue-primary: #1e6bff;
+            --blue-accent: #00d2ff;
+            --green-status: #10b981;
+            --orange-status: #f59e0b;
+            --red-status: #ef4444;
+
+            --text-main: #f8fafc;
+            --text-muted: #8a99b5;
+            --chart-grid: #162347;
+            --chart-tick: #8a99b5;
+            --auth-overlay-bg: rgba(4, 8, 20, 0.88);
+        }
+
+        :root[data-theme="light"] {
+            --bg-dark-core: #f1f5f9;
+            --bg-dark-surface: #ffffff;
+            --bg-dark-card: #ffffff;
+            --bg-dark-card-hover: #f8fafc;
+            --border-dark: #cbd5e1;
+
+            --blue-primary: #1e6bff;
+            --blue-accent: #0284c7;
+            --green-status: #10b981;
+            --orange-status: #f59e0b;
+            --red-status: #ef4444;
+
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --chart-grid: #e2e8f0;
+            --chart-tick: #64748b;
+            --auth-overlay-bg: rgba(15, 23, 42, 0.65);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; transition: background-color 0.25s ease, border-color 0.25s ease, color 0.2s ease; }
+
+        body {
+            background-color: var(--bg-dark-core);
+            color: var(--text-main);
+            font-family: 'Inter', -apple-system, sans-serif;
+            line-height: 1.45;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Support RTL (Arabe) */
+        [dir="rtl"] { text-align: right; }
+        [dir="rtl"] .sidebar { border-right: none; border-left: 1px solid var(--border-dark); }
+        [dir="rtl"] .search-icon { right: auto; left: 12px; }
+        [dir="rtl"] .search-container input { padding: 0.5rem 0.85rem 0.5rem 2rem; }
+        [dir="rtl"] .badge-red { margin-left: 0; margin-right: auto; }
+        [dir="rtl"] .alert-timing { margin-left: 0; margin-right: auto; }
+        [dir="rtl"] .chart-legend-top { justify-content: flex-start; }
+        [dir="rtl"] .toggle-eye { right: auto; left: 12px; }
+
+        .hidden { display: none !important; }
+        .text-blue { color: var(--blue-accent) !important; }
+        .text-green { color: var(--green-status) !important; }
+        .text-red { color: var(--red-status) !important; }
+        .text-muted { color: var(--text-muted) !important; }
+        .font-mono { font-family: 'JetBrains Mono', monospace !important; }
+        .full-width { width: 100% !important; }
+
+        /* AUTH MODAL */
+        .auth-overlay {
+            position: fixed; inset: 0; z-index: 9999;
+            display: flex; align-items: center; justify-content: center;
+            background: var(--auth-overlay-bg); backdrop-filter: blur(8px);
+            padding: 1.5rem;
+        }
+        .auth-box {
+            display: grid; grid-template-columns: 1.15fr 1fr;
+            max-width: 900px; width: 100%; min-height: 520px;
+            background: var(--bg-dark-surface); border: 1px solid var(--border-dark);
+            border-radius: 14px; overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+        }
+        .auth-left-banner {
+            padding: 3rem; display: flex; flex-direction: column; justify-content: space-between;
+            background: linear-gradient(180deg, rgba(14, 23, 48, 0.35) 0%, rgba(10, 17, 40, 0.95) 100%),
+                        url('https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?auto=format&fit=crop&w=1000&q=80') center center / cover no-repeat;
+            border-right: 1px solid var(--border-dark);
+        }
+        .brand-header { display: flex; align-items: center; gap: 0.85rem; }
+        .brand-icon {
+            width: 44px; height: 44px; background: var(--blue-primary);
+            border-radius: 8px; display: flex; align-items: center; justify-content: center;
+            color: white; font-size: 1.2rem;
+        }
+        .brand-header h2 { font-size: 1.5rem; font-weight: 800; color: #ffffff; }
+        .brand-header p { font-size: 0.75rem; color: #cbd5e1; }
+        .banner-footer-quote h3 { font-size: 1.6rem; font-weight: 800; color: #ffffff; line-height: 1.3; }
+        .auth-right-form {
+            padding: 2.5rem; display: flex; flex-direction: column; justify-content: center;
+            background: var(--bg-dark-card);
+        }
+        .auth-top-actions { display: flex; justify-content: flex-end; margin-bottom: 1.25rem; }
+        .lang-dropdown-pill select {
+            background: var(--bg-dark-surface); color: var(--text-main);
+            border: 1px solid var(--border-dark); padding: 0.35rem 0.65rem;
+            border-radius: 6px; font-size: 0.75rem; outline: none; cursor: pointer;
+        }
+        .auth-tab-switch { display: flex; border-bottom: 1px solid var(--border-dark); margin-bottom: 1.5rem; }
+        .auth-tab-switch .tab-btn {
+            flex: 1; background: transparent; border: none; color: var(--text-muted);
+            padding: 0.65rem 0; font-size: 0.9rem; font-weight: 600; cursor: pointer;
+        }
+        .auth-tab-switch .tab-btn.active { color: var(--blue-accent); border-bottom: 2px solid var(--blue-primary); }
+        .input-field { margin-bottom: 1rem; display: flex; flex-direction: column; gap: 0.4rem; }
+        .input-field label { font-size: 0.75rem; color: var(--text-muted); display: flex; align-items: center; gap: 0.4rem; }
+        .input-field input, .dropdown-styled {
+            background: var(--bg-dark-surface); border: 1px solid var(--border-dark);
+            padding: 0.7rem 0.85rem; border-radius: 8px; color: var(--text-main);
+            font-size: 0.85rem; outline: none; font-family: inherit;
+        }
+        .password-wrapper { position: relative; }
+        .password-wrapper input { width: 100%; }
+        .toggle-eye { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); cursor: pointer; }
+        .auth-options { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 1.25rem; }
+        .checkbox-container { display: flex; align-items: center; gap: 0.35rem; cursor: pointer; }
+        .forgot-pass { color: var(--blue-primary); text-decoration: none; }
+        .btn-primary-blue {
+            background: var(--blue-primary); border: none; color: white; padding: 0.75rem;
+            border-radius: 8px; font-weight: 700; font-size: 0.9rem; cursor: pointer; transition: 0.2s ease;
+        }
+        .btn-primary-blue:hover { background: #1859d9; }
+        .or-separator { text-align: center; font-size: 0.75rem; color: var(--text-muted); margin: 1rem 0; }
+        .social-login-grid { display: flex; gap: 0.75rem; margin-bottom: 1.25rem; }
+        .btn-social {
+            flex: 1; background: var(--bg-dark-surface); border: 1px solid var(--border-dark);
+            padding: 0.55rem; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+            color: var(--text-muted); cursor: pointer;
+        }
+        .signup-prompt { font-size: 0.75rem; text-align: center; color: var(--text-muted); }
+        .signup-prompt a { color: var(--blue-primary); text-decoration: none; font-weight: 600; }
+
+        /* APP SHELL */
+        .app-container { display: flex; min-height: 100vh; }
+        .sidebar {
+            width: 250px; background: var(--bg-dark-surface); border-right: 1px solid var(--border-dark);
+            display: flex; flex-direction: column; flex-shrink: 0;
+        }
+        .sidebar-logo {
+            display: flex; align-items: center; gap: 0.75rem; padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid var(--border-dark);
+        }
+        .logo-box {
+            width: 32px; height: 32px; background: var(--blue-primary); border-radius: 6px;
+            display: flex; align-items: center; justify-content: center; color: white;
+        }
+        .logo-text { font-size: 1.15rem; font-weight: 700; }
+        .sidebar-nav { flex-grow: 1; padding: 1rem 0.75rem; overflow-y: auto; }
+        .sidebar-nav ul { list-style: none; display: flex; flex-direction: column; gap: 0.35rem; }
+        .nav-item {
+            display: flex; align-items: center; gap: 0.75rem; padding: 0.65rem 0.9rem;
+            border-radius: 8px; font-size: 0.85rem; font-weight: 500; color: var(--text-muted);
+            cursor: pointer; transition: 0.2s ease; position: relative;
+        }
+        .nav-item:hover { color: var(--text-main); background: rgba(30, 107, 255, 0.08); }
+        .nav-item.active { background: var(--blue-primary); color: #ffffff; font-weight: 600; }
+        .badge-red {
+            margin-left: auto; background: var(--red-status); color: white;
+            font-size: 0.65rem; padding: 2px 6px; border-radius: 10px; font-weight: 700;
+        }
+        .sidebar-footer { padding: 1rem 1.5rem; border-top: 1px solid var(--border-dark); }
+        .btn-logout {
+            display: flex; align-items: center; gap: 0.5rem; background: transparent;
+            border: none; color: var(--text-muted); font-size: 0.85rem; cursor: pointer;
+        }
+        .btn-logout:hover { color: var(--red-status); }
+
+        /* TOPBAR */
+        .main-wrapper { flex-grow: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        .topbar {
+            height: 60px; background: var(--bg-dark-surface); border-bottom: 1px solid var(--border-dark);
+            display: flex; align-items: center; justify-content: space-between; padding: 0 2rem; flex-shrink: 0;
+        }
+        .search-container { position: relative; width: 320px; }
+        .search-container input {
+            width: 100%; background: var(--bg-dark-core); border: 1px solid var(--border-dark);
+            padding: 0.5rem 2rem 0.5rem 0.85rem; border-radius: 20px; font-size: 0.8rem;
+            color: var(--text-main); outline: none;
+        }
+        .search-icon {
+            position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+            width: 15px; height: 15px; color: var(--text-muted);
+        }
+        .topbar-user-area { display: flex; align-items: center; gap: 1.5rem; }
+        .alert-bell-box { position: relative; cursor: pointer; color: var(--text-muted); }
+        .bell-badge {
+            position: absolute; top: -5px; right: -6px; background: var(--red-status);
+            color: white; font-size: 0.6rem; width: 15px; height: 15px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; font-weight: 700;
+        }
+        .user-profile-badge { display: flex; align-items: center; gap: 0.6rem; cursor: pointer; }
+        .avatar-circle {
+            width: 34px; height: 34px; border-radius: 50%; background: #0284c7;
+            display: flex; align-items: center; justify-content: center; font-size: 0.8rem;
+            font-weight: 700; color: white;
+        }
+        .username { font-size: 0.85rem; font-weight: 600; }
+
+        /* PANELS */
+        .page-viewport { flex-grow: 1; overflow-y: auto; padding: 1.75rem 2rem; }
+        .view-panel { display: none; }
+        .view-panel.active { display: block; animation: fadeIn 0.2s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .section-title-box { margin-bottom: 1.5rem; }
+        .section-title-box h2 { font-size: 1.4rem; font-weight: 700; }
+        .section-title-box p { font-size: 0.8rem; color: var(--text-muted); }
+
+        .neighborhood-context-badge {
+            display: inline-flex; align-items: center; gap: 0.45rem;
+            background: rgba(30, 107, 255, 0.12); border: 1px solid var(--blue-primary);
+            color: var(--blue-accent); font-size: 0.72rem; font-weight: 600;
+            padding: 3px 10px; border-radius: 12px; margin-top: 0.35rem;
+        }
+        .icon-refresh {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+            transition: transform 0.2s ease, color 0.2s ease;
+        }
+        .icon-refresh:hover {
+            color: var(--blue-accent);
+        }
+        .icon-refresh.spinning {
+            animation: spinRefresh 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        @keyframes spinRefresh {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* KPI */
+        .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.25rem; margin-bottom: 1.5rem; }
+        .kpi-card {
+            background: var(--bg-dark-card); border: 1px solid var(--border-dark);
+            border-radius: 14px; padding: 1.25rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+        .kpi-icon-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+        .kpi-label { font-size: 0.78rem; color: var(--text-muted); }
+        .kpi-icon { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+        .kpi-icon.blue { color: var(--blue-accent); }
+        .kpi-icon.green { color: var(--green-status); }
+        .kpi-icon.red { color: var(--red-status); }
+        .kpi-val { font-size: 1.75rem; font-weight: 800; margin-bottom: 0.25rem; }
+        .kpi-trend { font-size: 0.75rem; font-weight: 600; }
+        .kpi-trend.positive { color: var(--green-status); }
+        .kpi-trend.negative { color: var(--red-status); }
+
+        /* CHARTS */
+        .dashboard-charts-row { display: grid; grid-template-columns: 2.2fr 1fr; gap: 1.25rem; }
+        .chart-box {
+            background: var(--bg-dark-card); border: 1px solid var(--border-dark);
+            border-radius: 14px; padding: 1.25rem; position: relative;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+        .chart-box-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+        .chart-box-header h3 { font-size: 0.95rem; font-weight: 600; }
+        .dropdown-small {
+            background: var(--bg-dark-surface); border: 1px solid var(--border-dark);
+            color: var(--text-main); font-size: 0.75rem; padding: 0.35rem 0.65rem;
+            border-radius: 6px; outline: none; cursor: pointer;
+        }
+        .canvas-wrap { height: 230px; position: relative; }
+
+        /* GAUGE */
+        .status-gauge-wrapper { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 230px; }
+        .gauge-arc-container { position: relative; width: 170px; height: 95px; overflow: hidden; margin-bottom: 0.5rem; }
+        .gauge-arc-container canvas { position: absolute; top: 0; left: 0; }
+        .gauge-center-badge {
+            position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+            width: 38px; height: 38px; background: var(--bg-dark-surface); border: 2px solid var(--green-status);
+            border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--green-status);
+        }
+        .status-title-green { color: var(--green-status); font-size: 1.15rem; font-weight: 700; }
+        .status-subtitle { font-size: 0.75rem; color: var(--text-muted); }
+
+        /* MONITORING & NORM BADGES */
+        .panel-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; }
+        .status-pill-live {
+            font-size: 0.7rem; background: rgba(16, 185, 129, 0.15); color: var(--green-status);
+            padding: 2px 8px; border-radius: 12px; font-weight: 700;
+        }
+        .time-refresh-indicator { display: flex; align-items: center; gap: 0.6rem; font-size: 0.78rem; color: var(--text-muted); }
+        .live-metrics-grid .kpi-card-metric {
+            background: var(--bg-dark-card); border: 1px solid var(--border-dark);
+            border-radius: 14px; padding: 1.15rem; position: relative;
+        }
+        .norm-spec-chip {
+            display: block; font-size: 0.68rem; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; margin-top: 4px;
+        }
+        .metric-top { font-size: 0.78rem; color: var(--text-muted); display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.4rem; }
+        .metric-val { font-size: 1.55rem; font-weight: 800; margin-bottom: 0.2rem; }
+        .metric-sub { font-size: 0.72rem; font-weight: 600; }
+
+        /* ALERTS */
+        .alerts-feed-stack { display: flex; flex-direction: column; gap: 0.75rem; }
+        .alert-entry-card {
+            background: var(--bg-dark-card); border: 1px solid var(--border-dark);
+            border-radius: 10px; padding: 1rem 1.25rem; display: flex; align-items: center;
+            gap: 1rem; cursor: pointer; transition: 0.2s ease;
+        }
+        .alert-entry-card:hover { background: var(--bg-dark-card-hover); border-color: var(--blue-primary); }
+        .alert-entry-card.is-read { opacity: 0.45; }
+        .alert-icon-square {
+            width: 38px; height: 38px; border-radius: 8px; display: flex;
+            align-items: center; justify-content: center; font-size: 1.1rem;
+        }
+        .alert-icon-square.red { background: rgba(239, 68, 68, 0.15); color: var(--red-status); }
+        .alert-icon-square.orange { background: rgba(245, 158, 11, 0.15); color: var(--orange-status); }
+        .alert-icon-square.blue { background: rgba(0, 210, 255, 0.15); color: var(--blue-accent); }
+        .alert-content h4 { font-size: 0.9rem; margin-bottom: 0.2rem; }
+        .alert-content p { font-size: 0.75rem; color: var(--text-muted); }
+        .alert-timing { margin-left: auto; display: flex; align-items: center; gap: 0.75rem; }
+        .time-text { font-size: 0.72rem; color: var(--text-muted); }
+        .tag-pill { font-size: 0.7rem; padding: 2px 8px; border-radius: 6px; font-weight: 700; }
+        .tag-pill.red { background: rgba(239, 68, 68, 0.2); color: var(--red-status); }
+        .tag-pill.orange { background: rgba(245, 158, 11, 0.2); color: var(--orange-status); }
+        .tag-pill.blue { background: rgba(0, 210, 255, 0.2); color: var(--blue-accent); }
+        .btn-link { background: transparent; border: none; color: var(--blue-primary); font-size: 0.8rem; cursor: pointer; }
+        .btn-link:hover { text-decoration: underline; }
+
+        /* XAI */
+        .xai-header-card {
+            background: var(--bg-dark-card); border: 1px solid var(--border-dark);
+            border-radius: 14px; padding: 1.5rem; display: flex;
+            justify-content: space-between; align-items: center; margin-bottom: 1.25rem;
+        }
+        .warning-callout-strip {
+            display: flex; align-items: center; gap: 0.75rem; background: rgba(239, 68, 68, 0.08);
+            border-left: 3px solid var(--red-status); padding: 0.75rem 1rem; border-radius: 4px; margin-top: 0.75rem;
+        }
+        .warning-callout-strip h4 { font-size: 0.9rem; }
+        .warning-callout-strip p { font-size: 0.75rem; color: var(--text-muted); }
+        .brain-graphic-box .brain-glow-icon { width: 60px; height: 60px; color: var(--blue-accent); }
+        .xai-split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem; }
+        .box-inner-title { font-size: 0.9rem; font-weight: 600; margin-bottom: 1rem; }
+        .shap-bar-row { margin-bottom: 0.85rem; }
+        .shap-label-row { display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 0.35rem; }
+        .progress-bar-bg { width: 100%; height: 8px; background: var(--bg-dark-surface); border-radius: 4px; overflow: hidden; }
+        .progress-bar-fill { height: 100%; background: var(--blue-primary); border-radius: 4px; }
+        .check-list { list-style: none; display: flex; flex-direction: column; gap: 0.65rem; font-size: 0.8rem; }
+        .check-list li { display: flex; align-items: center; gap: 0.5rem; }
+        .check-icon { width: 16px; height: 16px; color: var(--blue-accent); }
+        .shap-collapsible-btn {
+            background: var(--bg-dark-card); border: 1px solid var(--border-dark);
+            padding: 0.85rem 1.25rem; border-radius: 8px; display: flex;
+            justify-content: space-between; align-items: center; font-size: 0.85rem;
+            color: var(--text-muted); cursor: pointer;
+        }
+
+        /* GENERATOR */
+        .generator-split-container { display: grid; grid-template-columns: 1fr 2fr; gap: 1.25rem; margin-bottom: 1rem; }
+        .generator-controls .input-row { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 1.25rem; }
+        .generator-controls label { font-size: 0.8rem; color: var(--text-muted); }
+        .chart-legend-top { display: flex; justify-content: flex-end; gap: 1rem; font-size: 0.75rem; margin-bottom: 0.5rem; }
+        .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+        .legend-dot.blue { background: var(--blue-primary); }
+        .legend-dot.red { background: var(--red-status); }
+        .success-banner-pill {
+            background: rgba(16, 185, 129, 0.15); border: 1px solid var(--green-status);
+            color: var(--green-status); padding: 0.65rem 1rem; border-radius: 20px;
+            font-size: 0.8rem; display: flex; align-items: center; gap: 0.5rem; width: fit-content;
+        }
+
+        /* REPORTS TABLE & PRINT */
+        .report-actions-strip { display: flex; gap: 0.75rem; margin-bottom: 1.25rem; }
+        .scada-table-card { background: var(--bg-dark-card); border: 1px solid var(--border-dark); border-radius: 14px; padding: 1.5rem; }
+        .scada-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; text-align: left; }
+        .scada-table th { background: var(--bg-dark-surface); padding: 0.85rem 1rem; border-bottom: 1px solid var(--border-dark); color: var(--text-muted); }
+        .scada-table td { padding: 1rem; border-bottom: 1px solid var(--border-dark); }
+        .scada-badge-resolved { background: rgba(16, 185, 129, 0.15); color: var(--green-status); padding: 3px 8px; border-radius: 4px; font-weight: 700; font-size: 0.72rem; }
+        .scada-badge-warning { background: rgba(245, 158, 11, 0.15); color: var(--orange-status); padding: 3px 8px; border-radius: 4px; font-weight: 700; font-size: 0.72rem; }
+
+        /* SETTINGS */
+        .settings-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.25rem; margin-bottom: 1.5rem; }
+        .settings-card { display: flex; flex-direction: column; }
+        .settings-card-header { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 1rem; }
+        .settings-card-header h4 { font-size: 0.9rem; font-weight: 600; }
+        .setting-caption { font-size: 0.72rem; color: var(--text-muted); margin-top: 0.5rem; }
+        .toggle-list { display: flex; flex-direction: column; gap: 0.75rem; }
+        .toggle-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; }
+        .switch { position: relative; display: inline-block; width: 36px; height: 20px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; inset: 0; background-color: var(--bg-dark-surface); transition: .3s; border-radius: 20px; border: 1px solid var(--border-dark); }
+        .slider:before { position: absolute; content: ""; height: 14px; width: 14px; left: 2px; bottom: 2px; background-color: white; transition: .3s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--blue-primary); border-color: var(--blue-primary); }
+        input:checked + .slider:before { transform: translateX(16px); }
+        .about-card { text-align: left; position: relative; }
+        .about-icon-large { position: absolute; right: 1.25rem; bottom: 1.25rem; color: rgba(30, 107, 255, 0.3); }
+        .about-icon-large svg { width: 50px; height: 50px; }
+        .about-version { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.5rem; }
+        .about-tagline { font-size: 0.8rem; color: var(--text-muted); }
+
+        .neighborhood-norms-table {
+            background: var(--bg-dark-surface); border: 1px solid var(--border-dark);
+            border-radius: 8px; width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.8rem;
+        }
+        .neighborhood-norms-table th, .neighborhood-norms-table td {
+            padding: 0.65rem 0.9rem; border-bottom: 1px solid var(--border-dark); text-align: left;
+        }
+        .neighborhood-norms-table th { color: var(--text-muted); background: var(--bg-dark-core); }
+
+        @media print {
+            body { background: white !important; color: black !important; }
+            .sidebar, .topbar, .auth-overlay, .report-actions-strip { display: none !important; }
+            .main-wrapper, .page-viewport { height: auto !important; overflow: visible !important; padding: 0 !important; }
+            .view-panel { display: none !important; }
+            #view-reports { display: block !important; }
+            .scada-table-card { border: 1px solid #ccc !important; background: white !important; color: black !important; }
+            .scada-table th { background: #eee !important; color: black !important; }
+            .scada-table td { color: black !important; border-bottom: 1px solid #ddd !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- =========================================================
+         1. AUTHENTICATION MODAL
+         ========================================================= -->
+    <div id="authModal" class="auth-overlay">
+        <div class="auth-box">
+            <div class="auth-left-banner">
+                <div class="brand-header">
+                    <div class="brand-icon"><i data-lucide="zap"></i></div>
+                    <div>
+                        <h2>PowerSense</h2>
+                        <p data-i18n="authSub">Smart Electricity Monitoring<br>& Anomaly Detection</p>
+                    </div>
+                </div>
+                <div class="banner-footer-quote">
+                    <h3 data-i18n="smarterGrid">Smarter Grid.</h3>
+                    <h3 data-i18n="brighterFuture">A Brighter Future.</h3>
+                </div>
+            </div>
+
+            <div class="auth-right-form">
+                <div class="auth-top-actions">
+                    <div class="lang-dropdown-pill">
+                        <select class="app-lang-selector" id="loginLangSelect">
+                            <option value="en">🌐 English</option>
+                            <option value="fr">🇫🇷 Français</option>
+                            <option value="ar">🇹🇳 العربية</option>
+                            <option value="tn">🇹🇳 (Tunisien)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="auth-tab-switch">
+                    <button type="button" class="tab-btn active" data-i18n="login">Login</button>
+                    <button type="button" class="tab-btn" data-i18n="signUp">Sign Up</button>
+                </div>
+
+                <form id="loginForm">
+                    <div class="input-field">
+                        <label><i data-lucide="mail"></i> <span data-i18n="emailLabel">Email Address</span></label>
+                        <input type="email" id="loginEmail" value="meriam.mekni@powersense.tn" required>
+                    </div>
+
+                    <div class="input-field">
+                        <label><i data-lucide="lock"></i> <span data-i18n="passwordLabel">Password</span></label>
+                        <div class="password-wrapper">
+                            <input type="password" id="loginPassword" value="••••••••••••" required>
+                            <i data-lucide="eye" class="toggle-eye"></i>
+                        </div>
+                    </div>
+
+                    <div class="auth-options">
+                        <label class="checkbox-container">
+                            <input type="checkbox" checked> <span data-i18n="rememberMe">Remember me</span>
+                        </label>
+                        <a href="#" class="forgot-pass" data-i18n="forgotPass">Forgot password?</a>
+                    </div>
+
+                    <button type="submit" class="btn-primary-blue" data-i18n="btnLogin">Login</button>
+
+                    <div class="or-separator" data-i18n="or">or</div>
+
+                    <div class="social-login-grid">
+                        <button type="button" class="btn-social">
+                            <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.5 1 3.7 3.6 1.9 7.3l3.7 2.9C6.5 7.4 9 5 12 5z"/><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5 3.7-8.8z"/><path fill="#FBBC05" d="M5.6 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.9 7.3C.7 9.7 0 12 0 14.5s.7 4.8 1.9 7.2l3.7-2.9z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3 0-5.5-2.4-6.4-5.2L1.9 17C3.7 20.7 7.5 24 12 24z"/></svg>
+                        </button>
+                        <button type="button" class="btn-social">
+                            <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#00A4EF" d="M0 0h11v11H0z"/><path fill="#FFB900" d="M13 0h11v11H13z"/><path fill="#F25022" d="M0 13h11v11H0z"/><path fill="#7FBA00" d="M13 13h11v11H13z"/></svg>
+                        </button>
+                        <button type="button" class="btn-social">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <p class="signup-prompt"><span data-i18n="noAccount">Don't have an account?</span> <a href="#" data-i18n="signUp">Sign Up</a></p>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         2. MAIN APP SHELL
+         ========================================================= -->
+    <div id="mainApp" class="app-container">
+        
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <div class="logo-box"><i data-lucide="zap"></i></div>
+                <span class="logo-text">PowerSense</span>
+            </div>
+
+            <nav class="sidebar-nav">
+                <ul>
+                    <li class="nav-item active" data-view="dashboard">
+                        <i data-lucide="layout-dashboard"></i>
+                        <span data-i18n="navDashboard">Dashboard</span>
+                    </li>
+                    <li class="nav-item" data-view="monitoring">
+                        <i data-lucide="activity"></i>
+                        <span data-i18n="navMonitoring">Real-Time Monitoring</span>
+                    </li>
+                    <li class="nav-item" data-view="alerts">
+                        <i data-lucide="bell"></i>
+                        <span data-i18n="navAlerts">Alerts</span>
+                        <span class="badge-red" id="sidebarAlertBadge">0</span>
+                    </li>
+                    <li class="nav-item" data-view="xai">
+                        <i data-lucide="brain-circuit"></i>
+                        <span data-i18n="navXai">XAI Explanation</span>
+                    </li>
+                    <li class="nav-item" data-view="anomaly-gen">
+                        <i data-lucide="flame"></i>
+                        <span data-i18n="navAnomaly">Anomaly Generator</span>
+                    </li>
+                    <li class="nav-item" data-view="reports">
+                        <i data-lucide="file-text"></i>
+                        <span data-i18n="navReports">Reports & History</span>
+                    </li>
+                    <li class="nav-item" data-view="settings">
+                        <i data-lucide="settings"></i>
+                        <span data-i18n="navSettings">Settings</span>
+                    </li>
+                    <li class="nav-item" data-view="help">
+                        <i data-lucide="help-circle"></i>
+                        <span data-i18n="navHelp">Help</span>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button id="logoutBtn" class="btn-logout" title="Logout">
+                    <i data-lucide="log-out"></i> <span data-i18n="signOut">Sign Out</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- MAIN WORKSPACE -->
+        <div class="main-wrapper">
+            <!-- TOPBAR -->
+            <header class="topbar">
+                <div class="search-container">
+                    <input type="text" id="topSearchInput" placeholder="Search neighborhood feeder, meter ID...">
+                    <i data-lucide="search" class="search-icon"></i>
+                </div>
+
+                <div class="topbar-user-area">
+                    <div class="alert-bell-box" onclick="switchView('alerts')">
+                        <i data-lucide="bell"></i>
+                        <span class="bell-badge" id="topbarAlertBadge">0</span>
+                    </div>
+
+                    <div class="user-profile-badge">
+                        <div class="avatar-circle">MM</div>
+                        <span class="username">Meriam Mekni </span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- VIEWPORT -->
+            <main class="page-viewport">
+
+                <!-- 1. VUE DASHBOARD -->
+                <div id="view-dashboard" class="view-panel active">
+                    <div class="section-title-box" style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem;">
+                        <div>
+                            <h2 style="display: flex; align-items: center; gap: 0.6rem;">
+                                <span data-i18n="dashboardTitle">Dashboard</span>
+                                <span class="status-pill-live" id="dashboardLivePill">● Live</span>
+                            </h2>
+                            <p data-i18n="dashboardSub">Real-time overview of the smart-metered neighborhood</p>
+                            <div class="neighborhood-context-badge">
+                                <i data-lucide="home"></i> <span id="dashboardLiveClock" data-i18n="neighborhoodScopeBadge">Scope: Quartier Résidentiel BT (230 V • 50 Hz)</span>
+                            </div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 0.6rem;">
+                            <select id="dashboardFeederSelect" class="dropdown-small">
+                                <option value="ALL">All Neighborhoods (All Feeders)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 4 KPI TILES (100% REELLES) -->
+                    <div class="kpi-grid">
+                        <div class="kpi-card">
+                            <div class="kpi-icon-row">
+                                <span class="kpi-label" data-i18n="kpiLoadLabel">Total Neighborhood Load</span>
+                                <div class="kpi-icon blue"><i data-lucide="zap"></i></div>
+                            </div>
+                            <div class="kpi-val" id="kpiConsumptionVal">-- kW</div>
+                            <div class="kpi-trend positive">↑ Mesure réelle (energy_registers)</div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-icon-row">
+                                <span class="kpi-label">Avg Neighborhood Voltage</span>
+                                <div class="kpi-icon green"><i data-lucide="activity"></i></div>
+                            </div>
+                            <div class="kpi-val" id="kpiAvgVoltageVal">230.0 V</div>
+                            <div class="kpi-trend positive" id="kpiVoltageStatus">✓ Plage EN 50160 (207–253 V)</div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-icon-row">
+                                <span class="kpi-label" data-i18n="kpiAlertsLabel">Active Alerts</span>
+                                <div class="kpi-icon red"><i data-lucide="alert-triangle"></i></div>
+                            </div>
+                            <div class="kpi-val" id="kpiActiveAlerts">0</div>
+                            <div class="kpi-trend negative" id="kpiAlertTrend">Anomalies détectées</div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-icon-row">
+                                <span class="kpi-label">Active Smart Meters</span>
+                                <div class="kpi-icon green"><i data-lucide="cpu"></i></div>
+                            </div>
+                            <div class="kpi-val" id="kpiActiveMetersVal">--</div>
+                            <div class="kpi-trend positive" id="kpiSolarExportVal">Export solaire : -- kWh</div>
+                        </div>
+                    </div>
+
+                    <!-- CHARTS SPLIT -->
+                    <div class="dashboard-charts-row">
+                        <div class="chart-box consumption-trend-box">
+                            <div class="chart-box-header">
+                                <h3 data-i18n="consumptionTrendTitle">Consumption Trend (Neighborhood Feeders)</h3>
+                                <select class="dropdown-small" id="consumptionFilter">
+                                    <option value="0" selected>Real-Time (Live)</option>
+                                    <option value="7" data-i18n="opt7Days">7 Days </option>
+                                    <option value="30" data-i18n="opt30Days">30 Days </option>
+                                </select>
+                            </div>
+                            <div class="canvas-wrap">
+                                <canvas id="consumptionChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="chart-box system-status-box">
+                            <div class="chart-box-header">
+                                <h3>AI Hybrid Model (XGBoost + CUSUM)</h3>
+                            </div>
+                            <div class="status-gauge-wrapper">
+                                <div class="gauge-arc-container">
+                                    <canvas id="systemGaugeChart"></canvas>
+                                    <div class="gauge-center-badge">
+                                        <div class="gauge-icon"><i data-lucide="shield-check"></i></div>
+                                    </div>
+                                </div>
+                                <h4 class="status-title-green" id="modelF1Display">Macro-F1 : --%</h4>
+                                <p class="status-subtitle">Modèle actif (eval_report.json)</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. VUE REAL-TIME MONITORING -->
+                <div id="view-monitoring" class="view-panel">
+                    <div class="panel-header-row">
+                        <div>
+                            <h2><span data-i18n="monitoringTitle">Real-Time Monitoring</span> <span class="status-pill-live">● Live</span></h2>
+                            <p class="neighborhood-context-badge" data-i18n="monitoringFeederSub">
+                                Feeder Basse Tension Quartier • 3-Phase + Neutre 230V / 400V
+                            </p>
+                        </div>
+                        <div class="time-refresh-indicator">
+                            <select id="monitoringFeederSelect" class="dropdown-small">
+                                <option value="ALL">All Feeders</option>
+                            </select>
+                            <span id="liveClockDisplay" data-i18n="lastUpdate">Last update: 10:45:32 AM</span>
+                            <i data-lucide="refresh-cw" class="icon-refresh" id="btnRefreshTelemetry"></i>
+                        </div>
+                    </div>
+
+                    <div class="kpi-grid live-metrics-grid">
+                        <div class="kpi-card-metric">
+                            <div class="metric-top"><i data-lucide="zap" class="text-blue"></i> <span data-i18n="metricVoltage">Tension Phase-Neutre</span></div>
+                            <div class="metric-val" id="liveValVolt">230.0 V</div>
+                            <div class="metric-sub text-green" data-i18n="metricVoltageStatus">✓ Nominale (230 V)</div>
+                            <span class="norm-spec-chip" data-i18n="metricVoltageRange">Plage indicative : 207–253 V (±10%)</span>
+                        </div>
+
+                        <div class="kpi-card-metric">
+                            <div class="metric-top"><i data-lucide="activity" class="text-blue"></i> <span>Courant Neutre (Mesuré)</span></div>
+                            <div class="metric-val" id="liveValCurr">0.00 A</div>
+                            <div class="metric-sub text-green">✓ Capteur neutral_current_A</div>
+                            <span class="norm-spec-chip">Détection déséquilibre / fraude</span>
+                        </div>
+
+                        <div class="kpi-card-metric">
+                            <div class="metric-top"><i data-lucide="bar-chart-2" class="text-blue"></i> <span data-i18n="metricFrequency">Fréquence Réseau</span></div>
+                            <div class="metric-val" id="liveValFreq">50.00 Hz</div>
+                            <div class="metric-sub text-green" data-i18n="metricFreqStatus">✓ Stable (50 Hz)</div>
+                            <span class="norm-spec-chip" data-i18n="metricFreqRange">Plage indicative : 49,5–50,5 Hz</span>
+                        </div>
+
+                        <div class="kpi-card-metric">
+                            <div class="metric-top"><i data-lucide="gauge" class="text-blue"></i> <span data-i18n="metricPower">Puissance Active (Compteur)</span></div>
+                            <div class="metric-val" id="liveValPower">0.00 kW</div>
+                            <div class="metric-sub text-green" id="liveBreakerState">Disjoncteur : CLOSED</div>
+                            <span class="norm-spec-chip">Calculée depuis delta(active_import_kWh)</span>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-charts-row" style="grid-template-columns: 1fr;">
+                        <div class="chart-box">
+                            <div class="chart-box-header">
+                                <h3 data-i18n="voltageTrendGraphTitle">Tension Phase-Neutre Instantanée (Objectif : 230 V | Limites : 207–253 V)</h3>
+                                <span class="status-pill-live">● Live</span>
+                            </div>
+                            <div class="canvas-wrap">
+                                <canvas id="voltageTrendChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. VUE ALERTS -->
+                <div id="view-alerts" class="view-panel">
+                    <div class="panel-header-row">
+                        <h2><span data-i18n="alertsTitle">Alerts</span> (<span id="alertsTitleCount">0</span>)</h2>
+                        <div class="alerts-actions" style="display: flex; gap: 0.75rem; align-items: center;">
+                            <button class="btn-link" id="btnMarkAllRead" data-i18n="markAllRead">Mark all as read</button>
+                            <select class="dropdown-small" id="alertSeverityFilter">
+                                <option value="ALL" data-i18n="filterAll">All Types </option>
+                                <option value="HIGH" data-i18n="filterHigh">High Only</option>
+                                <option value="MEDIUM" data-i18n="filterMedium">Medium</option>
+                                <option value="INFO" data-i18n="filterInfo">Info</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="alerts-feed-stack" id="alertsListContainer"></div>
+                </div>
+
+                <!-- 4. VUE EXPLAINABLE AI (XAI) -->
+                <div id="view-xai" class="view-panel">
+                    <div class="xai-header-card">
+                        <div class="xai-title-wrap">
+                            <h2 data-i18n="xaiHeader">Explainable AI – Why this Alert?</h2>
+                            <div class="warning-callout-strip">
+                                <i data-lucide="alert-triangle" class="text-red"></i>
+                                <div>
+                                    <h4 class="text-red" data-i18n="xaiWarningTitle">Diagnostic IA en attente...</h4>
+                                    <p data-i18n="xaiWarningSub">Sélectionnez une alerte ou lancez une simulation pour afficher l'explication SHAP.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="brain-graphic-box">
+                            <i data-lucide="brain-circuit" class="brain-glow-icon"></i>
+                        </div>
+                    </div>
+
+                    <div class="xai-split-grid">
+                        <div class="chart-box">
+                            <h3 class="box-inner-title" data-i18n="topFeaturesImpact">Top Features Impact (SHAP Feature Attribution)</h3>
+                            <div class="shap-bar-row">
+                                <div class="shap-label-row">
+                                    <span data-i18n="feature1">Tension Phase-Neutre</span>
+                                    <span class="font-bold">--%</span>
+                                </div>
+                                <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 0%;"></div></div>
+                            </div>
+
+                            <div class="shap-bar-row">
+                                <div class="shap-label-row">
+                                    <span data-i18n="feature2">Courant Neutre</span>
+                                    <span class="font-bold">--%</span>
+                                </div>
+                                <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 0%;"></div></div>
+                            </div>
+
+                            <div class="shap-bar-row">
+                                <div class="shap-label-row">
+                                    <span data-i18n="feature3">Dérive Fréquence</span>
+                                    <span class="font-bold">--%</span>
+                                </div>
+                                <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 0%;"></div></div>
+                            </div>
+                        </div>
+
+                        <div class="chart-box recommendation-checklist">
+                            <h3 class="box-inner-title" data-i18n="whatToDo">What should you do? (Protocole Quartier STEG)</h3>
+                            <ul class="check-list">
+                                <li><i data-lucide="check" class="check-icon"></i> <span data-i18n="action1">Vérifier le régleur en charge du transformateur de distribution BT.</span></li>
+                                <li><i data-lucide="check" class="check-icon"></i> <span data-i18n="action2">Inspecter le disjoncteur de tête du feeder résidentiel concerné.</span></li>
+                                <li><i data-lucide="check" class="check-icon"></i> <span data-i18n="action3">Surveiller la réinjection solaire photovoltaïque des toitures environnantes.</span></li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="shap-collapsible-btn">
+                        <span><i data-lucide="bar-chart-2"></i> <span data-i18n="shapModelBtn">Model Explanation (SHAP Local Explainer)</span></span>
+                        <i data-lucide="chevron-down"></i>
+                    </div>
+                </div>
+
+                <!-- 5. VUE SYNTHETIC ANOMALY GENERATOR -->
+                <div id="view-anomaly-gen" class="view-panel">
+                    <div class="section-title-box">
+                        <h2 data-i18n="simTitle">Synthetic Anomaly Generator</h2>
+                        <p data-i18n="simSub">Simulate abnormal conditions exceeding residential neighborhood thresholds</p>
+                    </div>
+
+                    <div class="generator-split-container">
+                        <div class="chart-box generator-controls">
+                            <div class="input-row">
+                                <label data-i18n="simTypeLabel">Type d'Anomalie Quartier</label>
+                                <select class="dropdown-styled" id="simType">
+                                    <option value="SPIKE" data-i18n="optSpike">⚡ Surtension Phase-Neutre (> 253 V)</option>
+                                    <option value="UNDERVOLT" data-i18n="optUndervolt">📉 Sous-Tension Critique (< 207 V)</option>
+                                    <option value="FREQ_SAG" data-i18n="optFreqSag">⚠️ Creux de Fréquence (< 49,5 Hz)</option>
+                                    <option value="DRIFT" data-i18n="optDrift">🔧 Dérive d'Étalonnage Capteur Compteur</option>
+                                </select>
+                            </div>
+
+                            <div class="input-row">
+                                <label data-i18n="simDurationLabel">Durée de l'évènement</label>
+                                <select class="dropdown-styled" id="simDuration">
+                                    <option value="5">5 min</option>
+                                    <option value="15">15 min</option>
+                                    <option value="30">30 min</option>
+                                </select>
+                            </div>
+
+                            <button id="btnGenerateAnomaly" class="btn-primary-blue full-width" data-i18n="btnInjectAnomaly">
+                                Injecter l'Anomalie dans le Quartier
+                            </button>
+                        </div>
+
+                        <div class="chart-box generator-preview-box">
+                            <div class="chart-legend-top">
+                                <span><span class="legend-dot blue"></span> <span data-i18n="legendNormal">230V Nominal (Normal)</span></span>
+                                <span><span class="legend-dot red"></span> <span data-i18n="legendAnomaly">Dépassement Seuil (Anomalie)</span></span>
+                            </div>
+                            <div class="canvas-wrap">
+                                <canvas id="anomalySimChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="anomalySuccessBanner" class="success-banner-pill hidden">
+                        <i data-lucide="check-circle-2"></i> <span id="anomalyFeedbackMsg">Anomaly generated successfully!</span>
+                    </div>
+                </div>
+
+                <!-- 6. VUE REPORTS & HISTORY -->
+                <div id="view-reports" class="view-panel">
+                    <div class="section-title-box">
+                        <h2 data-i18n="reportsTitle">Reports & History</h2>
+                        <p data-i18n="reportsSub">Official SCADA audit transcripts & certified anomaly logs for Meriam Mekni</p>
+                    </div>
+
+                    <div class="report-actions-strip">
+                        <button class="btn-primary-blue" id="btnDownloadPdf" style="display: inline-flex; align-items: center; gap: 0.5rem;">
+                            <i data-lucide="printer"></i> <span data-i18n="btnDownloadPdf">Download SCADA Audit (PDF)</span>
+                        </button>
+                        <button class="btn-primary-blue" id="btnDownloadCsv" style="display: inline-flex; align-items: center; gap: 0.5rem; background: #0284c7;">
+                            <i data-lucide="download"></i> <span data-i18n="btnDownloadCsv">Export Audit Log (CSV)</span>
+                        </button>
+                    </div>
+
+                    <div class="scada-table-card">
+                        <table class="scada-table" id="scadaReportsTable">
+                            <thead>
+                                <tr>
+                                    <th data-i18n="thEventId">Event ID</th>
+                                    <th data-i18n="thTimestamp">Timestamp</th>
+                                    <th data-i18n="thLocation">Emplacement / Compteur</th>
+                                    <th data-i18n="thParam">Paramètre mesuré</th>
+                                    <th data-i18n="thNorm">Norme Quartier</th>
+                                    <th data-i18n="thShap">SHAP Certainty</th>
+                                    <th data-i18n="thOperator">Opérateur</th>
+                                    <th data-i18n="thStatus">Statut</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 7. VUE SETTINGS -->
+                <div id="view-settings" class="view-panel">
+                    <div class="section-title-box">
+                        <h2 data-i18n="settingsTitle">Settings & Paramètres du Quartier</h2>
+                        <p data-i18n="settingsSub">Plages de tolérance et seuils de déclenchement d'alertes automatiques</p>
+                    </div>
+
+                    <div class="settings-grid">
+                        <div class="chart-box settings-card">
+                            <div class="settings-card-header">
+                                <i data-lucide="globe" class="text-blue"></i>
+                                <div><h4 data-i18n="settingLangTitle">Language</h4></div>
+                            </div>
+                            <select class="dropdown-styled full-width app-lang-selector" id="settingsLangSelect">
+                                <option value="en">English </option>
+                                <option value="fr">Français </option>
+                                <option value="ar">العربية </option>
+                                <option value="tn">(Tunisien) </option>
+                            </select>
+                        </div>
+
+                        <div class="chart-box settings-card">
+                            <div class="settings-card-header">
+                                <i data-lucide="moon" class="text-blue"></i>
+                                <div><h4 data-i18n="settingThemeTitle">Theme</h4></div>
+                            </div>
+                            <select class="dropdown-styled full-width" id="themeSelect">
+                                <option value="dark" data-i18n="optThemeDark">Dark Navy </option>
+                                <option value="light" data-i18n="optThemeLight">Light Mode </option>
+                            </select>
+                            <p class="setting-caption" data-i18n="themeCaption">Basculer entre le mode clair et sombre</p>
+                        </div>
+
+                        <div class="chart-box settings-card">
+                            <div class="settings-card-header">
+                                <i data-lucide="bell" class="text-blue"></i>
+                                <div><h4 data-i18n="settingNotifTitle">Notifications</h4></div>
+                            </div>
+                            <div class="toggle-list">
+                                <div class="toggle-row">
+                                    <span data-i18n="toggleOvervolt">Alertes Surtension (>253V)</span>
+                                    <label class="switch"><input type="checkbox" checked><span class="slider round"></span></label>
+                                </div>
+                                <div class="toggle-row">
+                                    <span data-i18n="toggleFreq">Dérive Fréquence (<49.5Hz)</span>
+                                    <label class="switch"><input type="checkbox" checked><span class="slider round"></span></label>
+                                </div>
+                                <div class="toggle-row">
+                                    <span data-i18n="toggleDaily">Rapports Journaliers</span>
+                                    <label class="switch"><input type="checkbox" checked><span class="slider round"></span></label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="chart-box settings-card about-card">
+                            <div class="about-icon-large"><i data-lucide="zap"></i></div>
+                            <h4>About PowerSense</h4>
+                            <p class="about-version" data-i18n="aboutVersion">Version 1.0.0 — Smart Neighborhood Edition</p>
+                            <p class="about-tagline" data-i18n="aboutTagline">Smart monitoring.<br>Greater control.</p>
+                        </div>
+                    </div>
+
+                    <!-- TABLEAU DES NORMES -->
+                    <div class="chart-box">
+                        <h3 class="box-inner-title" data-i18n="normsTableTitle">Normes de Surveillance Électrique du Quartier (Basse Tension)</h3>
+                        <table class="neighborhood-norms-table">
+                            <thead>
+                                <tr>
+                                    <th data-i18n="thNormParam">Paramètre surveillé</th>
+                                    <th data-i18n="thNormIdeal">Valeur souhaitable</th>
+                                    <th data-i18n="thNormRange">Plage indicative tolérée</th>
+                                    <th data-i18n="thNormHigh">Seuil Alerte Haute</th>
+                                    <th data-i18n="thNormLow">Seuil Alerte Basse</th>
+                                    <th data-i18n="thNormAction">Action IA Trust Layer</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong data-i18n="normVoltName">Tension phase-neutre</strong></td>
+                                    <td><span class="text-green font-mono">230 V</span></td>
+                                    <td><span class="font-mono">207–253 V (±10%)</span></td>
+                                    <td><span class="text-red font-mono">&gt; 253 V</span></td>
+                                    <td><span class="text-red font-mono">&lt; 207 V</span></td>
+                                    <td data-i18n="normVoltAction">Détection surtension / Discrimination défaut réel vs dérive capteur</td>
+                                </tr>
+                                <tr>
+                                    <td><strong data-i18n="normFreqName">Fréquence réseau</strong></td>
+                                    <td><span class="text-green font-mono">50 Hz</span></td>
+                                    <td><span class="font-mono">49,5–50,5 Hz</span></td>
+                                    <td><span class="text-red font-mono">&gt; 50,5 Hz</span></td>
+                                    <td><span class="text-red font-mono">&lt; 49,5 Hz</span></td>
+                                    <td data-i18n="normFreqAction">Alerte déséquilibre offre/demande / Délestage intelligent de quartier</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         JAVASCRIPT CONTROLLER (100% CONNECTÉ AU BACK-END)
+         ========================================================= -->
+    <script>
+        const i18nDictionary = {
+            en: {
+                authSub: "Smart Electricity Monitoring\n& Anomaly Detection",
+                smarterGrid: "Smarter Grid.",
+                brighterFuture: "A Brighter Future.",
+                login: "Login",
+                signUp: "Sign Up",
+                emailLabel: "Email Address",
+                passwordLabel: "Password",
+                rememberMe: "Remember me",
+                forgotPass: "Forgot password?",
+                btnLogin: "Login",
+                or: "or",
+                noAccount: "Don't have an account?",
+                navDashboard: "Dashboard",
+                navMonitoring: "Real-Time Monitoring",
+                navAlerts: "Alerts",
+                navXai: "XAI Explanation",
+                navAnomaly: "Anomaly Generator",
+                navReports: "Reports & History",
+                navSettings: "Settings",
+                navHelp: "Help",
+                signOut: "Sign Out",
+                searchPlaceholder: "Search neighborhood feeder, meter ID...",
+                dashboardTitle: "Dashboard",
+                dashboardSub: "Real-time overview of the smart-metered neighborhood",
+                neighborhoodScopeBadge: "Scope: Low Voltage Residential Neighborhood (230 V • 50 Hz)",
+                kpiLoadLabel: "Total Neighborhood Load",
+                kpiAlertsLabel: "Active Alerts",
+                consumptionTrendTitle: "Consumption Trend (Neighborhood Feeders)",
+                opt7Days: "7 Days ",
+                opt30Days: "30 Days ",
+                monitoringTitle: "Real-Time Monitoring",
+                monitoringFeederSub: "Neighborhood LV Feeder • 3-Phase + Neutral 230V / 400V",
+                lastUpdate: "Last update: 10:45:32 AM",
+                metricVoltage: "Phase-to-Neutral Voltage",
+                metricVoltageStatus: "✓ Nominal (230 V)",
+                metricVoltageRange: "Indicative Range: 207–253 V (±10%)",
+                metricFrequency: "Grid Frequency",
+                metricFreqStatus: "✓ Stable (50 Hz)",
+                metricFreqRange: "Indicative Range: 49.5–50.5 Hz",
+                metricPower: "Active Power",
+                voltageTrendGraphTitle: "Instantaneous Phase-Neutral Voltage (Target: 230 V | Range: 207–253 V)",
+                alertsTitle: "Alerts",
+                markAllRead: "Mark all as read",
+                filterAll: "All Types ",
+                filterHigh: "High Only",
+                filterMedium: "Medium",
+                filterInfo: "Info",
+                xaiHeader: "Explainable AI – Why this Alert?",
+                topFeaturesImpact: "Top Features Impact (SHAP Feature Attribution)",
+                whatToDo: "What should you do? (STEG Neighborhood Protocol)",
+                action1: "Inspect the on-load tap changer of the LV distribution transformer.",
+                action2: "Inspect the main breaker of the residential feeder.",
+                action3: "Monitor rooftop solar photovoltaic reinjection.",
+                shapModelBtn: "Model Explanation (SHAP Local Explainer)",
+                simTitle: "Synthetic Anomaly Generator",
+                simSub: "Simulate abnormal conditions exceeding residential neighborhood thresholds",
+                simTypeLabel: "Neighborhood Anomaly Type",
+                optSpike: "⚡ Phase-to-Neutral Overvoltage (> 253 V)",
+                optUndervolt: "📉 Critical Undervoltage (< 207 V)",
+                optFreqSag: "⚠️ Frequency Sag (< 49.5 Hz)",
+                optDrift: "🔧 Meter Sensor Calibration Drift",
+                simDurationLabel: "Event Duration",
+                btnInjectAnomaly: "Inject Anomaly into Neighborhood",
+                legendNormal: "230V Nominal (Normal)",
+                legendAnomaly: "Threshold Exceeded (Anomaly)",
+                reportsTitle: "Reports & History",
+                reportsSub: "Official SCADA audit transcripts & certified anomaly logs for Meriam Mekni",
+                btnDownloadPdf: "Download SCADA Audit (PDF)",
+                btnDownloadCsv: "Export Audit Log (CSV)",
+                thEventId: "Event ID",
+                thTimestamp: "Timestamp",
+                thLocation: "Location / Meter",
+                thParam: "Parameter",
+                thNorm: "Neighborhood Norm",
+                thShap: "SHAP Certainty",
+                thOperator: "Operator",
+                thStatus: "Status",
+                settingsTitle: "Settings & Neighborhood Parameters",
+                settingsSub: "Tolerance thresholds & automated AI triggers",
+                settingLangTitle: "Language",
+                settingThemeTitle: "Theme",
+                optThemeDark: "Dark Navy ",
+                optThemeLight: "Light Mode ",
+                themeCaption: "Switch between Light and Dark mode",
+                settingNotifTitle: "Notifications",
+                toggleOvervolt: "Overvoltage Alerts (>253V)",
+                toggleFreq: "Frequency Drift (<49.5Hz)",
+                toggleDaily: "Daily Audit Logs",
+                aboutVersion: "Version 1.0.0 — Smart Neighborhood Edition",
+                aboutTagline: "Smart monitoring.\nGreater control.",
+                normsTableTitle: "Neighborhood Electrical Monitoring Standards (Low Voltage)",
+                thNormParam: "Monitored Parameter",
+                thNormIdeal: "Desirable Value",
+                thNormRange: "Indicative Range",
+                thNormHigh: "Upper Alert Threshold",
+                thNormLow: "Lower Alert Threshold",
+                thNormAction: "Trust Layer AI Action",
+                normVoltName: "Phase-to-neutral voltage",
+                normVoltAction: "Overvoltage detection / Fault discrimination vs sensor drift",
+                normFreqName: "Grid Frequency",
+                normFreqAction: "Supply/demand imbalance alert / Smart neighborhood load shedding"
+            },
+            fr: {
+                authSub: "Surveillance Intelligente & Détection d'Anomalies",
+                smarterGrid: "Réseau Plus Intelligent.",
+                brighterFuture: "Un Avenir Plus Radieux.",
+                login: "Connexion",
+                signUp: "Inscription",
+                emailLabel: "Adresse Email",
+                passwordLabel: "Mot de passe",
+                rememberMe: "Se souvenir de moi",
+                forgotPass: "Mot de passe oublié ?",
+                btnLogin: "Se connecter",
+                or: "ou",
+                noAccount: "Vous n'avez pas de compte ?",
+                navDashboard: "Tableau de Bord",
+                navMonitoring: "Surveillance Temps Réel",
+                navAlerts: "Alertes",
+                navXai: "Explicabilité (XAI)",
+                navAnomaly: "Générateur d'Anomalies",
+                navReports: "Rapports & Historique",
+                navSettings: "Paramètres",
+                navHelp: "Aide",
+                signOut: "Déconnexion",
+                searchPlaceholder: "Rechercher feeder de quartier, compteur ID...",
+                dashboardTitle: "Tableau de Bord",
+                dashboardSub: "Aperçu en temps réel du quartier résidentiel intelligent",
+                neighborhoodScopeBadge: "Périmètre : Quartier Résidentiel BT (Tension nominale 230 V • 50 Hz)",
+                kpiLoadLabel: "Consommation Totale Quartier",
+                kpiAlertsLabel: "Alertes Actives",
+                consumptionTrendTitle: "Tendance de Consommation (Feeders Quartier)",
+                opt7Days: "7 Jours ",
+                opt30Days: "30 Jours ",
+                monitoringTitle: "Surveillance Temps Réel",
+                monitoringFeederSub: "Départ Basse Tension Quartier • Triphasé + Neutre 230V / 400V",
+                lastUpdate: "Dernière mise à jour : 10:45:32",
+                metricVoltage: "Tension Phase-Neutre",
+                metricVoltageStatus: "✓ Nominale (230 V)",
+                metricVoltageRange: "Plage indicative : 207–253 V (±10%)",
+                metricFrequency: "Fréquence Réseau",
+                metricFreqStatus: "✓ Stable (50 Hz)",
+                metricFreqRange: "Plage indicative : 49,5–50,5 Hz",
+                metricPower: "Puissance Active",
+                voltageTrendGraphTitle: "Tension Phase-Neutre Instantanée (Objectif : 230 V | Limites : 207–253 V)",
+                alertsTitle: "Alertes",
+                markAllRead: "Tout marquer comme lu",
+                filterAll: "Tous types ",
+                filterHigh: "Élevées seulement",
+                filterMedium: "Moyennes",
+                filterInfo: "Info",
+                xaiHeader: "IA Explicable – Pourquoi cette alerte ?",
+                topFeaturesImpact: "Impact des Paramètres (Attribution SHAP)",
+                whatToDo: "Que devez-vous faire ? (Protocole Quartier STEG)",
+                action1: "Vérifier le régleur en charge du transformateur BT.",
+                action2: "Inspecter le disjoncteur général du feeder résidentiel.",
+                action3: "Surveiller la réinjection solaire photovoltaïque des toitures.",
+                shapModelBtn: "Explication Mathématique du Modèle (SHAP)",
+                simTitle: "Générateur d'Anomalies Synthétiques",
+                simSub: "Simuler des conditions anormales dépassant les normes du quartier",
+                simTypeLabel: "Type d'Anomalie Quartier",
+                optSpike: "⚡ Surtension Phase-Neutre (> 253 V)",
+                optUndervolt: "📉 Sous-Tension Critique (< 207 V)",
+                optFreqSag: "⚠️ Creux de Fréquence (< 49,5 Hz)",
+                optDrift: "🔧 Dérive d'Étalonnage Capteur Compteur",
+                simDurationLabel: "Durée de l'évènement",
+                btnInjectAnomaly: "Injecter l'Anomalie dans le Quartier",
+                legendNormal: "230V Nominal (Normal)",
+                legendAnomaly: "Dépassement Seuil (Anomalie)",
+                reportsTitle: "Rapports & Historique",
+                reportsSub: "Registres d'audit officiels SCADA certifiés pour Meriam Mekni",
+                btnDownloadPdf: "Télécharger l'Audit SCADA (PDF)",
+                btnDownloadCsv: "Exporter Journal d'Audit (CSV)",
+                thEventId: "ID Évènement",
+                thTimestamp: "Horodatage",
+                thLocation: "Emplacement / Compteur",
+                thParam: "Paramètre mesuré",
+                thNorm: "Norme Quartier",
+                thShap: "Certitude SHAP",
+                thOperator: "Opérateur",
+                thStatus: "Statut",
+                settingsTitle: "Paramètres & Seuils du Quartier",
+                settingsSub: "Plages de tolérance et déclencheurs automatisés",
+                settingLangTitle: "Langue",
+                settingThemeTitle: "Thème d'affichage",
+                optThemeDark: "Mode Sombre ",
+                optThemeLight: "Mode Clair ",
+                themeCaption: "Basculer entre le mode clair et sombre",
+                settingNotifTitle: "Notifications",
+                toggleOvervolt: "Alertes Surtension (>253V)",
+                toggleFreq: "Dérive Fréquence (<49.5Hz)",
+                toggleDaily: "Rapports Journaliers",
+                aboutVersion: "Version 1.0.0 — Édition Quartier Intelligent",
+                aboutTagline: "Surveillance intelligente.\nContrôle renforcé.",
+                normsTableTitle: "Normes de Surveillance Électrique du Quartier (Basse Tension)",
+                thNormParam: "Paramètre surveillé",
+                thNormIdeal: "Valeur souhaitable",
+                thNormRange: "Plage indicative tolérée",
+                thNormHigh: "Seuil Alerte Haute",
+                thNormLow: "Seuil Alerte Basse",
+                thNormAction: "Action IA Trust Layer",
+                normVoltName: "Tension phase-neutre",
+                normVoltAction: "Détection surtension / Discrimination défaut réel vs dérive capteur",
+                normFreqName: "Fréquence réseau",
+                normFreqAction: "Alerte déséquilibre offre/demande / Délestage intelligent de quartier"
+            },
+            ar: {
+                authSub: "المراقبة الذكية لشبكة الكهرباء\nوكشف الأعطال المشبوهة",
+                smarterGrid: "شبكة كهرباء أذكى.",
+                brighterFuture: "مستقبل طاقي أكثر إشراقاً.",
+                login: "تسجيل الدخول",
+                signUp: "إنشاء حساب",
+                emailLabel: "البريد الإلكتروني المهني",
+                passwordLabel: "كلمة المرور المشفرة",
+                rememberMe: "تذكر الجلسة",
+                forgotPass: "نسيت كلمة المرور؟",
+                btnLogin: "دخول المنظومة",
+                or: "أو",
+                noAccount: "ليس لديك حساب معتمد؟",
+                navDashboard: "لوحة التحكم الرئيسية",
+                navMonitoring: "المراقبة اللحظية المباشرة",
+                navAlerts: "سجل التنبيهات",
+                navXai: "الذكاء القابل للتفسير (XAI)",
+                navAnomaly: "محاكي الأعطال الاصطناعية",
+                navReports: "التقارير وسجلات التدقيق",
+                navSettings: "الإعدادات والمعايير",
+                navHelp: "المساعدة والدعم",
+                signOut: "تسجيل الخروج",
+                searchPlaceholder: "ابحث عن خط التوزيع، رقم العداد الذكي...",
+                dashboardTitle: "لوحة التحكم والمراقبة",
+                dashboardSub: "نظرة عامة وفورية على شبكة الحي السكني الذكي",
+                neighborhoodScopeBadge: "نطاق المراقبة: حي سكني بجهد منخفض (230 فولت • 50 هرتز)",
+                kpiLoadLabel: "إجمالي استهلاك الحي",
+                kpiAlertsLabel: "التنبيهات النشطة",
+                consumptionTrendTitle: "منحنى الاستهلاك (خطوط الحي السكني)",
+                opt7Days: "7 أيام ",
+                opt30Days: "30 يوماً ",
+                monitoringTitle: "المراقبة اللحظية المباشرة",
+                monitoringFeederSub: "موزع الجهد المنخفض للحي • ثلاثي الأطوار + محايد 230/400 فولت",
+                lastUpdate: "آخر تحديث: 10:45:32",
+                metricVoltage: "جهد الطور إلى المحايد",
+                metricVoltageStatus: "✓ نظامي (230 فولت)",
+                metricVoltageRange: "النطاق الإرشادي: 207–253 فولت (±10%)",
+                metricFrequency: "تردد الشبكة الكهربائية",
+                metricFreqStatus: "✓ مستقر (50 هرتز)",
+                metricFreqRange: "النطاق الإرشادي: 49.5–50.5 هرتز",
+                metricPower: "القدرة الفعالة الحالية",
+                voltageTrendGraphTitle: "تذبذب الجهد الفوري (الهدف: 230 فولت | النطاق: 207–253 فولت)",
+                alertsTitle: "التنبيهات",
+                markAllRead: "تحديد الكل كمقروء",
+                filterAll: "كافة التنبيهات ",
+                filterHigh: "المرتفعة فقط",
+                filterMedium: "المتوسطة",
+                filterInfo: "معلومات",
+                xaiHeader: "الذكاء الاصطناعي القابل للتفسير – ما هو سبب التنبيه؟",
+                topFeaturesImpact: "تأثير العوامل المسببة (مساهمة SHAP)",
+                whatToDo: "ما هي الإجراءات المطلوبة؟ (بروتوكول الـ STEG)",
+                action1: "فحص مغير الجهد تحت الحمل لمحول التوزيع بالحي.",
+                action2: "معاينة القاطع الكهربائي الرئيسي للخط السكني المعني.",
+                action3: "مراقبة حقن الطاقة الكهروضوئية من أسطح المنازل المجاورة.",
+                shapModelBtn: "التفسير الرياضي للنموذج (SHAP Local Explainer)",
+                simTitle: "محاكي الأعطال والتزييف الاصطناعي",
+                simSub: "محاكاة ظروف كهربائية غير طبيعية تتجاوز معايير الحي السكني",
+                simTypeLabel: "نوع العطل المراد حقنه",
+                optSpike: "⚡ ارتفاع جهد الطور (> 253 فولت)",
+                optUndervolt: "📉 هبوط حاد في الجهد (< 207 فولت)",
+                optFreqSag: "⚠️ هبوط حاد في التردد (< 49.5 هرتز)",
+                optDrift: "🔧 انحراف تدريجي في معايرة الحساس",
+                simDurationLabel: "مدة الحدث الكهربائي",
+                btnInjectAnomaly: "حقن العطل الاصطناعي في شبكة الحي",
+                legendNormal: "230 فولت نظامي (عادي)",
+                legendAnomaly: "تجاوز الحدود القانونية (خلل)",
+                reportsTitle: "التقارير وسجلات التدقيق",
+                reportsSub: "السجلات الرسمية المعتمدة لعمليات التدقيق والتحكم للمهندسة مريم المكني",
+                btnDownloadPdf: "تحميل تقرير التدقيق (PDF)",
+                btnDownloadCsv: "تصدير السجل بصيغة (CSV)",
+                thEventId: "معرف الحدث",
+                thTimestamp: "التوقيت",
+                thLocation: "الموقع / رقم العداد",
+                thParam: "المعامل المقاس",
+                thNorm: "المعيار المحدد للحي",
+                thShap: "نسبة يقين الذكاء الاصطناعي",
+                thOperator: "المشغل المعتمد",
+                thStatus: "الحالة",
+                settingsTitle: "إعدادات المنظومة ومعايير الحي السكني",
+                settingsSub: "حدود التسامح الكهربائية وضوابط التدخل التلقائي",
+                settingLangTitle: "لغة الواجهة",
+                settingThemeTitle: "مظهر العرض",
+                optThemeDark: "المظهر الداكن ",
+                optThemeLight: "المظهر الفاتح ",
+                themeCaption: "التبديل الفوري بين المظهر المظلم والفاتح",
+                settingNotifTitle: "الإشعارات التلقائية",
+                toggleOvervolt: "تنبيهات ارتفاع الجهد (>253 فولت)",
+                toggleFreq: "تنبيهات انحراف التردد (<49.5 هرتز)",
+                toggleDaily: "تقارير التدقيق اليومية",
+                aboutVersion: "الإصدار 1.0.0 — نسخة الحي الذكي",
+                aboutTagline: "مراقبة ذكية موثوقة.\nتحكم استباقي مرن.",
+                normsTableTitle: "المعايير المعتمدة لمراقبة شبكة الحي السكني (جهد منخفض)",
+                thNormParam: "المعامل الخاضع للمراقبة",
+                thNormIdeal: "القيمة المستهدفة",
+                thNormRange: "النطاق الإرشادي المسموح",
+                thNormHigh: "حد التنبيه الأقصى",
+                thNormLow: "حد التنبيه الأدنى",
+                thNormAction: "إجراء طبقة الثقة (AI Trust Layer)",
+                normVoltName: "جهد الطور إلى المحايد",
+                normVoltAction: "رصد فوري لارتفاع الجهد / تمييز العطل الحقيقي عن انحراف قراءة الحساسات",
+                normFreqName: "تردد الشبكة",
+                normFreqAction: "رصد اختلال توازن التوليد والاستهلاك / تفعيل فصل الأحمال الذكي"
+            },
+            tn: {
+                authSub: "Mora9ba Dhakya lel Dho\nw kachf l'panne fel 7ay",
+                smarterGrid: "Réseau Dhki.",
+                brighterFuture: "Mosta9bel Khir.",
+                login: "Dkhol",
+                signUp: "Compte Jdid",
+                emailLabel: "Email mte3ek",
+                passwordLabel: "Mot de passe",
+                rememberMe: "Tdhakarni",
+                forgotPass: "Nsit l'mot de passe?",
+                btnLogin: "Dkhol lel Système",
+                or: "wella",
+                noAccount: "Ma 3andekch compte?",
+                navDashboard: "Tableau de Bord",
+                navMonitoring: "Mora9ba en Direct",
+                navAlerts: "Alertes",
+                navXai: "Tafsir l'IA (XAI)",
+                navAnomaly: "Générateur d'Panne",
+                navReports: "Rapports & Tarikh",
+                navSettings: "Paramètres",
+                navHelp: "M3awna",
+                signOut: "Khrouj",
+                searchPlaceholder: "Lawej 3la compteur, feeder...",
+                dashboardTitle: "Tableau de Bord",
+                dashboardSub: "Mora9ba en direct fi 7ay skani BT (230V • 50Hz)",
+                neighborhoodScopeBadge: "Scope: 7ay Skani STEG (230V • 50Hz)",
+                kpiLoadLabel: "Consommation l'7ay l'kol",
+                kpiAlertsLabel: "Alertes Li 9a3din",
+                consumptionTrendTitle: "Consommation mte3 l'7ay",
+                opt7Days: "7 Ayyam ",
+                opt30Days: "30 Youm ",
+                monitoringTitle: "Mora9ba en Direct",
+                monitoringFeederSub: "Feeder BT 7ay • Triphasé + Neutre 230V / 400V",
+                lastUpdate: "Ekher mis-à-jour : 10:45:32",
+                metricVoltage: "Tension Phase-Neutre",
+                metricVoltageStatus: "✓ Mrigla (230 V)",
+                metricVoltageRange: "Fourchette: 207–253 V (±10%)",
+                metricFrequency: "Fréquence Réseau",
+                metricFreqStatus: "✓ Stable (50 Hz)",
+                metricFreqRange: "Fourchette: 49,5–50,5 Hz",
+                metricPower: "Puissance Active",
+                voltageTrendGraphTitle: "Tension Instantanée (Objectif: 230 V | 207–253 V)",
+                alertsTitle: "Alertes",
+                markAllRead: "Raja3hom Kol Ma9riyin",
+                filterAll: "Kol l'Alertes ",
+                filterHigh: "Li Tkhawaf",
+                filterMedium: "Moyenne",
+                filterInfo: "Info",
+                xaiHeader: "Tafsir l'IA – 3lech l'alerte hedhi?",
+                topFeaturesImpact: "Asbeb l'panne (Impact SHAP)",
+                whatToDo: "Chnouwa lezem ta3mel? (Protocole STEG)",
+                action1: "Thabet fel régleur mte3 transfo BT.",
+                action2: "Thabet fel disjoncteur général mte3 l'7ay.",
+                action3: "Thabet f'l'panneaux solaires mte3 l'dyar.",
+                shapModelBtn: "Tafsir Mathématique (SHAP)",
+                simTitle: "Générateur d'Panne Artificielle",
+                simSub: "San3an pannes bech njarbou l'Trust Layer",
+                simTypeLabel: "Naw3 l'panne",
+                optSpike: "⚡ Tension Tla3et (> 253 V)",
+                optUndervolt: "📉 Tension Ta7et (< 207 V)",
+                optFreqSag: "⚠️ Fréquence Ta7et (< 49,5 Hz)",
+                optDrift: "🔧 Dérive fel Capteur",
+                simDurationLabel: "Wakt l'panne",
+                btnInjectAnomaly: "Irmi l'Panne fel Réseau",
+                legendNormal: "230V Normal",
+                legendAnomaly: "Fetet l'fourchette (Panne)",
+                reportsTitle: "Rapports & Tarikh",
+                reportsSub: "Rapports officiels certifiés lel ingénieure Meriam Mekni",
+                btnDownloadPdf: "Habbet Rapport SCADA (PDF)",
+                btnDownloadCsv: "Telecharger CSV",
+                thEventId: "ID Panne",
+                thTimestamp: "Wakt",
+                thLocation: "Blassa / Compteur",
+                thParam: "Mesure",
+                thNorm: "Norme 7ay",
+                thShap: "Thé9a SHAP",
+                thOperator: "Ingénieur",
+                thStatus: "Etat",
+                settingsTitle: "Paramètres l'7ay",
+                settingsSub: "Seuils w tolérances mte3 l'IA",
+                settingLangTitle: "Lougha",
+                settingThemeTitle: "Thème (Dhlam / Dhaw)",
+                optThemeDark: "Mode Dhlam ",
+                optThemeLight: "Mode Dhaw ",
+                themeCaption: "Badel bin mode sombre w clair",
+                settingNotifTitle: "Notifications",
+                toggleOvervolt: "Alertes Surtension (>253V)",
+                toggleFreq: "Alertes Fréquence (<49.5Hz)",
+                toggleDaily: "Rapports Kollyoumin",
+                aboutVersion: "Version 1.0.0 — Édition 7ay Dhki",
+                aboutTagline: "Mora9ba Dhakya.\nContrôle mrigel.",
+                normsTableTitle: "Normes mte3 l'7ay BT (STEG)",
+                thNormParam: "Paramètre",
+                thNormIdeal: "Valeur Nadhifa",
+                thNormRange: "Fourchette",
+                thNormHigh: "Seuil A3la",
+                thNormLow: "Seuil Asfal",
+                thNormAction: "Action IA Trust Layer",
+                normVoltName: "Tension phase-neutre",
+                normVoltAction: "Kachf surtension / thabbet fel capteur",
+                normFreqName: "Fréquence réseau",
+                normFreqAction: "Kachf déséquilibre / délestage dhki"
+            }
+        };
+
+        const API_BASE = "";
+
+        let consumptionChartInstance = null;
+        let gaugeChartInstance = null;
+        let voltageTrendChartInstance = null;
+        let anomalySimChartInstance = null;
+        let liveTelemetryInterval = null;
+        let dashboardLiveInterval = null;
+
+        async function loadFeedersFromApi() {
+            try {
+                const res = await fetch(`${API_BASE}/api/feeders`);
+                if (!res.ok) return;
+                const data = await res.json();
+
+                ['monitoringFeederSelect', 'dashboardFeederSelect'].forEach(selId => {
+                    const sel = document.getElementById(selId);
+                    if (!sel) return;
+                    sel.innerHTML = selId === 'dashboardFeederSelect'
+                        ? '<option value="ALL">All Neighborhoods (All Feeders)</option>'
+                        : '<option value="ALL">All Feeders</option>';
+                    data.feeders.forEach(f => {
+                        const opt = document.createElement('option');
+                        opt.value = f;
+                        opt.textContent = f;
+                        sel.appendChild(opt);
+                    });
+                });
+            } catch (err) {
+                console.error("Erreur API Feeders:", err);
+            }
+        }
+
+        async function loadDashboardFromApi(advance = true) {
+            const days = parseInt(document.getElementById('consumptionFilter')?.value ?? "0", 10);
+            const feederId = document.getElementById('dashboardFeederSelect')?.value || 'ALL';
+
+            try {
+                const res = await fetch(
+                    `${API_BASE}/api/dashboard?days=${days}&feeder_id=${encodeURIComponent(feederId)}&advance=${advance}`
+                );
+                if (!res.ok) return;
+                const data = await res.json();
+
+                document.getElementById('kpiConsumptionVal').innerText = `${data.total_load_kw} kW`;
+                document.getElementById('kpiAvgVoltageVal').innerText = `${data.avg_voltage_v} V`;
+                document.getElementById('kpiActiveAlerts').innerText = data.active_alerts;
+                document.getElementById('sidebarAlertBadge').innerText = data.active_alerts;
+                document.getElementById('topbarAlertBadge').innerText = data.active_alerts;
+                document.getElementById('alertsTitleCount').innerText = data.active_alerts;
+                document.getElementById('kpiActiveMetersVal').innerText = `${data.active_meters} Compteurs`;
+                document.getElementById('kpiSolarExportVal').innerText = `Export solaire : ${data.export_kwh} kWh`;
+                document.getElementById('modelF1Display').innerText = `Macro-F1 : ${data.model_f1_pct}%`;
+
+                const vStatus = document.getElementById('kpiVoltageStatus');
+                if (vStatus) {
+                    const ok = data.avg_voltage_v >= 207 && data.avg_voltage_v <= 253;
+                    vStatus.innerText = ok ? '✓ Plage EN 50160 (207–253 V)' : '⚠ Hors plage (207–253 V)';
+                    vStatus.className = `kpi-trend ${ok ? 'positive' : 'negative'}`;
+                }
+
+                const dashClock = document.getElementById('dashboardLiveClock');
+                if (dashClock && data.live_timestamp) {
+                    const scopeName = feederId === 'ALL' ? 'Tous les Feeders BT' : feederId;
+                    dashClock.innerText = `Scope: ${scopeName} • ${data.live_timestamp}`;
+                }
+
+                if (consumptionChartInstance) {
+                    consumptionChartInstance.data.labels = data.trend_labels;
+                    consumptionChartInstance.data.datasets[0].label = `Load (${feederId}) kW`;
+                    consumptionChartInstance.data.datasets[0].data = data.trend_values;
+                    consumptionChartInstance.update('none');
+                }
+                if (gaugeChartInstance) {
+                    gaugeChartInstance.data.datasets[0].data = [data.model_f1_pct, Math.max(0, 100 - data.model_f1_pct)];
+                    gaugeChartInstance.update('none');
+                }
+            } catch (err) {
+                console.error("Erreur API Dashboard:", err);
+            }
+        }
+
+        function startDashboardLiveStream() {
+            if (dashboardLiveInterval) clearInterval(dashboardLiveInterval);
+            dashboardLiveInterval = setInterval(() => {
+                const dashPanel = document.getElementById('view-dashboard');
+                if (dashPanel && dashPanel.classList.contains('active')) {
+                    loadDashboardFromApi(true);
+                }
+            }, 3000);
+        }
+
+        async function loadAlertsFromApi(severity = "ALL") {
+            try {
+                const res = await fetch(`${API_BASE}/api/alerts?severity=${severity}`);
+                if (!res.ok) return;
+                const data = await res.json();
+
+                ['sidebarAlertBadge', 'topbarAlertBadge', 'kpiActiveAlerts', 'alertsTitleCount'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.innerText = data.unread_count;
+                });
+
+                const container = document.getElementById('alertsListContainer');
+                if (!container) return;
+
+                container.innerHTML = '';
+                data.alerts.forEach(alert => {
+                    const iconBg = alert.severity === 'HIGH' ? 'red' : (alert.severity === 'MEDIUM' ? 'orange' : 'blue');
+                    const iconName = alert.severity === 'HIGH' ? 'alert-triangle' : (alert.severity === 'MEDIUM' ? 'alert-circle' : 'info');
+                    const card = document.createElement('div');
+                    card.className = `alert-entry-card ${alert.is_read ? 'is-read' : ''}`;
+                    card.setAttribute('data-severity', alert.severity);
+                    card.onclick = () => { loadXaiFromApi(alert.id); switchView('xai'); };
+                    card.innerHTML = `
+                        <div class="alert-icon-square ${iconBg}"><i data-lucide="${iconName}"></i></div>
+                        <div class="alert-content">
+                            <h4>${alert.title}</h4>
+                            <p>${alert.description}</p>
+                        </div>
+                        <div class="alert-timing">
+                            <span class="time-text">${alert.timestamp}</span>
+                            <span class="tag-pill ${iconBg}">${alert.severity}</span>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+                lucide.createIcons();
+            } catch (err) {
+                console.error("Erreur API Alerts:", err);
+            }
+        }
+
+        async function loadXaiFromApi(alertId = null) {
+            try {
+                const url = alertId ? `${API_BASE}/api/xai?alert_id=${encodeURIComponent(alertId)}` : `${API_BASE}/api/xai`;
+                const res = await fetch(url);
+                if (!res.ok) return;
+                const data = await res.json();
+
+                const titleEl = document.querySelector('#view-xai .warning-callout-strip h4');
+                const subEl = document.querySelector('#view-xai .warning-callout-strip p');
+                if (titleEl) titleEl.innerText = data.title;
+                if (subEl) subEl.innerText = data.subtitle;
+
+                const bars = document.querySelectorAll('#view-xai .shap-bar-row');
+                data.top_features.forEach((feat, idx) => {
+                    if (bars[idx]) {
+                        const spans = bars[idx].querySelectorAll('.shap-label-row span');
+                        if (spans[0]) spans[0].innerText = feat.name;
+                        if (spans[1]) spans[1].innerText = `${feat.impact_pct}%`;
+                        const fill = bars[idx].querySelector('.progress-bar-fill');
+                        if (fill) fill.style.width = `${feat.impact_pct}%`;
+                    }
+                });
+            } catch (err) {
+                console.error("Erreur API XAI:", err);
+            }
+        }
+
+        async function loadReportsFromApi() {
+            try {
+                const res = await fetch(`${API_BASE}/api/reports`);
+                if (!res.ok) return;
+                const data = await res.json();
+                const tbody = document.querySelector('#scadaReportsTable tbody');
+                if (!tbody) return;
+
+                tbody.innerHTML = '';
+                data.reports.forEach(r => {
+                    const badgeCls = r.status === 'RESOLVED' ? 'scada-badge-resolved' : 'scada-badge-warning';
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td class="font-mono">${r.event_id}</td>
+                        <td>${r.timestamp}</td>
+                        <td>${r.location}</td>
+                        <td>${r.parameter}</td>
+                        <td class="font-mono text-muted">${r.norm}</td>
+                        <td class="font-mono text-blue">${r.certainty}</td>
+                        <td>${r.operator}</td>
+                        <td><span class="${badgeCls}">${r.status}</span></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                console.error("Erreur API Reports:", err);
+            }
+        }
+
+        let liveTimeLabels = [];
+        let liveVoltageValues = [];
+        let lastLiveMeterKey = "";
+
+        async function refreshTelemetryData(switchMeter = false) {
+            const refreshBtn = document.getElementById('btnRefreshTelemetry') || document.querySelector('.icon-refresh');
+            if (switchMeter && refreshBtn) {
+                refreshBtn.classList.add('spinning');
+                setTimeout(() => refreshBtn.classList.remove('spinning'), 600);
+            }
+
+            const selectedFeeder = document.getElementById('monitoringFeederSelect')?.value || 'ALL';
+
+            try {
+                const res = await fetch(
+                    `${API_BASE}/api/monitoring/live?feeder_id=${encodeURIComponent(selectedFeeder)}&switch_meter=${switchMeter}`
+                );
+                if (!res.ok) return;
+                const d = await res.json();
+
+                const meterKey = `${d.feeder_id}::${d.meter_id}`;
+                const nowMs = Date.now();
+
+                // Si premier chargement ou changement de compteur/feeder : initialiser 10 points avec vrai axe HH:MM:SS
+                if (liveVoltageValues.length === 0 || meterKey !== lastLiveMeterKey) {
+                    lastLiveMeterKey = meterKey;
+                    const pts = d.chart_voltages || [d.voltage_V];
+                    liveVoltageValues = [...pts];
+                    liveTimeLabels = pts.map((_, idx) => {
+                        const t = new Date(nowMs - (pts.length - 1 - idx) * 2000);
+                        return t.toLocaleTimeString('fr-FR', { hour12: false });
+                    });
+                } else {
+                    // Sinon, faire glisser l'axe réel seconde par seconde
+                    liveTimeLabels.push(d.timestamp);
+                    liveVoltageValues.push(d.voltage_V);
+                    if (liveTimeLabels.length > 12) {
+                        liveTimeLabels.shift();
+                        liveVoltageValues.shift();
+                    }
+                }
+
+                const clockDisplay = document.getElementById('liveClockDisplay');
+                if (clockDisplay) {
+                    const dsInfo = d.dataset_timestamp ? ` | Data: ${d.dataset_timestamp}` : '';
+                    clockDisplay.innerText = `Live (${d.meter_id} • ${d.feeder_id}) : ${d.timestamp}${dsInfo}`;
+                }
+
+                document.getElementById('liveValVolt').innerText = `${d.voltage_V} V`;
+                document.getElementById('liveValCurr').innerText = `${d.neutral_current_A} A`;
+                document.getElementById('liveValFreq').innerText = `${d.frequency_Hz} Hz`;
+                document.getElementById('liveValPower').innerText = `${d.active_power_kW} kW`;
+                document.getElementById('liveBreakerState').innerText = `Disjoncteur : ${d.breaker_state}`;
+
+                if (voltageTrendChartInstance) {
+                    voltageTrendChartInstance.data.labels = liveTimeLabels;
+                    voltageTrendChartInstance.data.datasets[0].data = liveVoltageValues;
+                    voltageTrendChartInstance.update('none');
+                }
+            } catch (err) {
+                console.error("Erreur API Monitoring:", err);
+            }
+        }
+
+        function startLiveMonitoringStream() {
+            if (liveTelemetryInterval) clearInterval(liveTelemetryInterval);
+            liveTelemetryInterval = setInterval(() => {
+                const monitoringPanel = document.getElementById('view-monitoring');
+                if (monitoringPanel && monitoringPanel.classList.contains('active')) {
+                    refreshTelemetryData(false);
+                }
+            }, 2000);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+
+            const savedTheme = localStorage.getItem('powersense_theme') || 'dark';
+            applyTheme(savedTheme);
+
+            const savedLang = localStorage.getItem('powersense_lang') || 'en';
+            applyLanguage(savedLang);
+
+            document.querySelectorAll('.app-lang-selector').forEach(sel => {
+                sel.value = savedLang;
+                sel.addEventListener('change', (e) => applyLanguage(e.target.value));
+            });
+
+            const themeSelect = document.getElementById('themeSelect');
+            if (themeSelect) {
+                themeSelect.value = savedTheme;
+                themeSelect.addEventListener('change', (e) => applyTheme(e.target.value));
+            }
+
+            const authModal = document.getElementById('authModal');
+            const loginForm = document.getElementById('loginForm');
+            const logoutBtn = document.getElementById('logoutBtn');
+
+            loginForm?.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const email = document.getElementById('loginEmail').value;
+                const password = document.getElementById('loginPassword').value;
+                try {
+                    const res = await fetch(`${API_BASE}/api/auth/login`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email, password })
+                    });
+                    if (res.ok) {
+                        authModal.classList.add('hidden');
+                        initAllCharts();
+                        loadFeedersFromApi();
+                        loadDashboardFromApi(false);
+                        startDashboardLiveStream();
+                        refreshTelemetryData(false);
+                        startLiveMonitoringStream();
+                        loadAlertsFromApi("ALL");
+                        loadXaiFromApi();
+                        loadReportsFromApi();
+                    }
+                } catch (err) {
+                    console.error("Erreur Login:", err);
+                }
+            });
+
+            logoutBtn?.addEventListener('click', () => {
+                if (liveTelemetryInterval) clearInterval(liveTelemetryInterval);
+                if (dashboardLiveInterval) clearInterval(dashboardLiveInterval);
+                authModal.classList.remove('hidden');
+            });
+
+            const navItems = document.querySelectorAll('.sidebar-nav .nav-item');
+            navItems.forEach(item => {
+                item.addEventListener('click', () => {
+                    navItems.forEach(i => i.classList.remove('active'));
+                    item.classList.add('active');
+                    const viewKey = item.getAttribute('data-view');
+                    switchView(viewKey);
+                });
+            });
+
+            document.getElementById('consumptionFilter')?.addEventListener('change', () => {
+                loadDashboardFromApi(false);
+            });
+
+            document.getElementById('dashboardFeederSelect')?.addEventListener('change', (e) => {
+                const monSel = document.getElementById('monitoringFeederSelect');
+                if (monSel) monSel.value = e.target.value;
+                loadDashboardFromApi(false);
+            });
+
+            document.getElementById('monitoringFeederSelect')?.addEventListener('change', () => {
+                refreshTelemetryData(false);
+            });
+
+            document.getElementById('btnMarkAllRead')?.addEventListener('click', async () => {
+                await fetch(`${API_BASE}/api/alerts/mark-read`, { method: 'POST' });
+                const trend = document.getElementById('kpiAlertTrend');
+                if (trend) trend.innerText = '0 active';
+                loadAlertsFromApi(document.getElementById('alertSeverityFilter')?.value || "ALL");
+            });
+
+            document.getElementById('alertSeverityFilter')?.addEventListener('change', (e) => {
+                loadAlertsFromApi(e.target.value);
+            });
+
+            document.getElementById('btnGenerateAnomaly')?.addEventListener('click', async () => {
+                const type = document.getElementById('simType').value;
+                const duration = parseInt(document.getElementById('simDuration').value, 10);
+                const banner = document.getElementById('anomalySuccessBanner');
+                const feedbackMsg = document.getElementById('anomalyFeedbackMsg');
+
+                try {
+                    const res = await fetch(`${API_BASE}/api/simulate-anomaly`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ sim_type: type, duration })
+                    });
+                    const data = await res.json();
+
+                    if (anomalySimChartInstance) {
+                        anomalySimChartInstance.data.labels = data.labels;
+                        anomalySimChartInstance.data.datasets[0].data = data.normal_series;
+                        anomalySimChartInstance.data.datasets[1].data = data.anomaly_series;
+                        anomalySimChartInstance.update();
+                    }
+
+                    feedbackMsg.innerText = `Verdict IA : ${data.verdict} (${data.confidence}%) — Enregistré dans SQLite.`;
+                    banner.classList.remove('hidden');
+
+                    loadAlertsFromApi("ALL");
+                    loadXaiFromApi();
+                    loadReportsFromApi();
+                    loadDashboardFromApi(false);
+                } catch (err) {
+                    console.error("Erreur Simulation:", err);
+                }
+            });
+
+            document.addEventListener('click', (e) => {
+                if (e.target.closest('#btnRefreshTelemetry') || e.target.closest('.icon-refresh')) {
+                    refreshTelemetryData(true);
+                }
+            });
+
+            document.getElementById('simDuration')?.addEventListener('change', (e) => {
+                const type = document.getElementById('simType').value;
+                updateAnomalyChart(type, e.target.value);
+            });
+
+            document.getElementById('btnDownloadPdf')?.addEventListener('click', () => window.print());
+            document.getElementById('btnDownloadCsv')?.addEventListener('click', () => {
+                window.location.href = `${API_BASE}/api/reports/csv`;
+            });
+
+            initAllCharts();
+        });
+
+        function applyTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem('powersense_theme', theme);
+
+            const gridColor = theme === 'light' ? '#e2e8f0' : '#162347';
+            const tickColor = theme === 'light' ? '#64748b' : '#8a99b5';
+
+            [consumptionChartInstance, voltageTrendChartInstance, anomalySimChartInstance].forEach(chart => {
+                if (chart) {
+                    chart.options.scales.x.grid.color = gridColor;
+                    chart.options.scales.x.ticks.color = tickColor;
+                    chart.options.scales.y.grid.color = gridColor;
+                    chart.options.scales.y.ticks.color = tickColor;
+                    chart.update();
+                }
+            });
+        }
+
+        function applyLanguage(lang) {
+            const dict = i18nDictionary[lang] || i18nDictionary.en;
+            localStorage.setItem('powersense_lang', lang);
+
+            if (lang === 'ar') {
+                document.documentElement.setAttribute('dir', 'rtl');
+                document.documentElement.setAttribute('lang', 'ar');
+            } else {
+                document.documentElement.setAttribute('dir', 'ltr');
+                document.documentElement.setAttribute('lang', lang);
+            }
+
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (dict[key]) {
+                    el.innerText = dict[key];
+                }
+            });
+
+            const searchInput = document.getElementById('topSearchInput');
+            if (searchInput && dict.searchPlaceholder) {
+                searchInput.setAttribute('placeholder', dict.searchPlaceholder);
+            }
+
+            document.querySelectorAll('.app-lang-selector').forEach(sel => {
+                sel.value = lang;
+            });
+        }
+
+        function switchView(viewName) {
+            document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.sidebar-nav .nav-item').forEach(i => i.classList.remove('active'));
+
+            const target = document.getElementById(`view-${viewName}`);
+            if (target) target.classList.add('active');
+
+            const navLink = document.querySelector(`.sidebar-nav [data-view="${viewName}"]`);
+            if (navLink) navLink.classList.add('active');
+
+            if (viewName === 'monitoring') refreshTelemetryData(false);
+            if (viewName === 'dashboard') loadDashboardFromApi(false);
+        }
+
+        function updateAnomalyChart(type, duration) {
+            if (!anomalySimChartInstance) return;
+
+            let labels = ['10:00', '10:01', '10:02', '10:03', '10:04', '10:05'];
+            if (duration === '15') labels = ['10:00', '10:03', '10:06', '10:09', '10:12', '10:15'];
+            if (duration === '30') labels = ['10:00', '10:06', '10:12', '10:18', '10:24', '10:30'];
+
+            let normalData = [230, 230.4, 229.8, 230.2, 230.1, 230.5];
+            let anomalyData;
+
+            if (type === 'UNDERVOLT') {
+                anomalyData = [230, 225, 204.2, 198.5, 210, 230];
+            } else if (type === 'FREQ_SAG') {
+                anomalyData = [230, 229, 218, 212, 224, 230];
+            } else if (type === 'DRIFT') {
+                anomalyData = [230, 234, 239, 245, 251, 255];
+            } else {
+                anomalyData = [230, 232, 248, 256.5, 254, 230.5];
+            }
+
+            anomalySimChartInstance.data.labels = labels;
+            anomalySimChartInstance.data.datasets[0].data = normalData;
+            anomalySimChartInstance.data.datasets[1].data = anomalyData;
+            anomalySimChartInstance.update();
+        }
+
+        function initAllCharts() {
+            const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+            const gridColor = isLight ? '#e2e8f0' : '#162347';
+            const tickColor = isLight ? '#64748b' : '#8a99b5';
+
+            const ctxConsumption = document.getElementById('consumptionChart')?.getContext('2d');
+            if (ctxConsumption && !consumptionChartInstance) {
+                const grad = ctxConsumption.createLinearGradient(0, 0, 0, 200);
+                grad.addColorStop(0, 'rgba(0, 163, 255, 0.45)');
+                grad.addColorStop(1, 'rgba(0, 163, 255, 0.0)');
+
+                consumptionChartInstance = new Chart(ctxConsumption, {
+                    type: 'line',
+                    data: {
+                        labels: [],
+                        datasets: [{
+                            label: 'Neighborhood Load (kW)',
+                            data: [],
+                            borderColor: '#00a3ff',
+                            backgroundColor: grad,
+                            borderWidth: 2.5,
+                            fill: true,
+                            tension: 0.4,
+                            pointBackgroundColor: '#ffffff',
+                            pointBorderColor: '#00a3ff',
+                            pointRadius: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { grid: { color: gridColor }, ticks: { color: tickColor } },
+                            y: { grid: { color: gridColor }, ticks: { color: tickColor }, beginAtZero: true }
+                        }
+                    }
+                });
+            }
+
+            const ctxGauge = document.getElementById('systemGaugeChart')?.getContext('2d');
+            if (ctxGauge && !gaugeChartInstance) {
+                gaugeChartInstance = new Chart(ctxGauge, {
+                    type: 'doughnut',
+                    data: {
+                        datasets: [{
+                            data: [95, 5],
+                            backgroundColor: ['#10b981', isLight ? '#e2e8f0' : '#142347'],
+                            borderWidth: 0,
+                            circumference: 180,
+                            rotation: 270
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '80%',
+                        plugins: { tooltip: { enabled: false } }
+                    }
+                });
+            }
+
+            const ctxVolt = document.getElementById('voltageTrendChart')?.getContext('2d');
+            if (ctxVolt && !voltageTrendChartInstance) {
+                voltageTrendChartInstance = new Chart(ctxVolt, {
+                    type: 'line',
+                    data: {
+                        labels: [],
+                        datasets: [{
+                            label: 'Tension (V)',
+                            data: [],
+                            borderColor: '#00a3ff',
+                            borderWidth: 2,
+                            tension: 0.3,
+                            pointRadius: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { grid: { color: gridColor }, ticks: { color: tickColor } },
+                            y: { grid: { color: gridColor }, ticks: { color: tickColor }, min: 200, max: 260 }
+                        }
+                    }
+                });
+            }
+
+            const ctxSim = document.getElementById('anomalySimChart')?.getContext('2d');
+            if (ctxSim && !anomalySimChartInstance) {
+                anomalySimChartInstance = new Chart(ctxSim, {
+                    type: 'line',
+                    data: {
+                        labels: ['10:00', '10:01', '10:02', '10:03', '10:04', '10:05'],
+                        datasets: [
+                            {
+                                label: '230 V Nominal',
+                                data: [230, 230.4, 229.8, 230.2, 230.1, 230.5],
+                                borderColor: '#1e6bff',
+                                pointBackgroundColor: '#1e6bff',
+                                pointRadius: 4,
+                                borderWidth: 2,
+                                tension: 0.3
+                            },
+                            {
+                                label: 'Dépassement Seuil (>253 V)',
+                                data: [230, 232.0, 248.0, 256.5, 254.0, 230.5],
+                                borderColor: '#ef4444',
+                                pointBackgroundColor: '#ef4444',
+                                pointRadius: 4,
+                                borderWidth: 2,
+                                borderDash: [4, 4],
+                                tension: 0.3
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { grid: { color: gridColor }, ticks: { color: tickColor } },
+                            y: { grid: { color: gridColor }, ticks: { color: tickColor }, min: 195, max: 265 }
+                        }
+                    }
+                });
+            }
+        }
+    </script>
+</body>
+</html>
